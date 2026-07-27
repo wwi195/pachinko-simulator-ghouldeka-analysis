@@ -50,6 +50,50 @@ function runRush() {
   return ballsWon;
 }
 
+const BALL_YEN = 4;
+const SETTLEMENT_UNIT_YEN = 500;
+const YEN_PER_INVEST_UNIT = 10000;
+const BALLS_PER_INVEST_UNIT = YEN_PER_INVEST_UNIT / BALL_YEN;
+
+function ballsPerSpin(spinsPerManEn) {
+  return BALLS_PER_INVEST_UNIT / spinsPerManEn;
+}
+
+function simulateDay(spinsPerManEn, dailySpinCap) {
+  const costPerSpin = ballsPerSpin(spinsPerManEn);
+  let mochiDama = 0;
+  let toushi = 0;
+
+  for (let spinIndex = 0; spinIndex < dailySpinCap; spinIndex++) {
+    if (mochiDama >= costPerSpin) {
+      mochiDama -= costPerSpin;
+    } else {
+      const shortfall = costPerSpin - mochiDama;
+      const units = Math.ceil(shortfall / BALLS_PER_INVEST_UNIT);
+      toushi += units * YEN_PER_INVEST_UNIT;
+      mochiDama += units * BALLS_PER_INVEST_UNIT - shortfall;
+    }
+
+    const result = spinNormal();
+    if (result.type === 'zugar') {
+      if (result.premium) {
+        mochiDama += 7000 + runRush();
+      } else {
+        mochiDama += 2800;
+      }
+    } else if (result.type === 'charge') {
+      mochiDama += 280;
+    }
+  }
+
+  const totalYen = mochiDama * BALL_YEN;
+  const settledYen = Math.floor(totalYen / SETTLEMENT_UNIT_YEN) * SETTLEMENT_UNIT_YEN;
+  const leftoverYen = totalYen - settledYen;
+  const profitYen = settledYen - toushi;
+
+  return { profitYen, leftoverYen };
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     P_ZUGAR,
@@ -59,5 +103,11 @@ if (typeof module !== 'undefined' && module.exports) {
     spinRush,
     RUSH_BLOCK_SIZE,
     runRush,
+    BALL_YEN,
+    SETTLEMENT_UNIT_YEN,
+    YEN_PER_INVEST_UNIT,
+    BALLS_PER_INVEST_UNIT,
+    ballsPerSpin,
+    simulateDay,
   };
 }

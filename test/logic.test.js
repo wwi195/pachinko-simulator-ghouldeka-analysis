@@ -93,3 +93,29 @@ test('runRush keeps resetting the block as long as it keeps hitting small', () =
   );
   assert.equal(balls, 2800 + 2800);
 });
+
+test('ballsPerSpin derives balls-per-spin from rotations-per-10000-yen', () => {
+  assert.equal(logic.ballsPerSpin(250), 10);
+  assert.equal(logic.ballsPerSpin(500), 5);
+});
+
+test('simulateDay with all misses spends exactly the investment needed for the cap', () => {
+  // spinsPerManEn=250 -> 10 balls/spin; dailySpinCap=250 -> 2500 balls needed -> exactly 1 invest unit (10000 yen)
+  const result = withMockRandom([0.99], () => logic.simulateDay(250, 250));
+  assert.deepEqual(result, { profitYen: -10000, leftoverYen: 0 });
+});
+
+test('simulateDay credits a non-premium zugar win and leaves a sub-500-yen remainder', () => {
+  // spin1: zugar (non-premium, +2800 balls, no RUSH). Remaining 249 spins all miss.
+  const values = [0, 0.99];
+  const result = withMockRandom(values, () => logic.simulateDay(250, 250));
+  assert.deepEqual(result, { profitYen: 1000, leftoverYen: 200 });
+});
+
+test('simulateDay runs a premium zugar into a RUSH session that pays no extra balls', () => {
+  // spin1: zugar premium (+7000 balls) -> RUSH immediately misses its 5-spin block (+0).
+  // Remaining 249 spins all miss.
+  const values = [0, 0, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99];
+  const result = withMockRandom(values, () => logic.simulateDay(250, 250));
+  assert.deepEqual(result, { profitYen: 18000, leftoverYen: 0 });
+});
