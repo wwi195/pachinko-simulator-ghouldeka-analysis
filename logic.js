@@ -132,7 +132,7 @@ function computeSummary(dailyProfits) {
 }
 
 const HISTOGRAM_BUCKET_WIDTH = 10000;
-const HISTOGRAM_LIMIT = 300000;
+const HISTOGRAM_LIMIT = 200000;
 
 function buildHistogram(dailyProfits) {
   const bucketCount = (HISTOGRAM_LIMIT * 2) / HISTOGRAM_BUCKET_WIDTH;

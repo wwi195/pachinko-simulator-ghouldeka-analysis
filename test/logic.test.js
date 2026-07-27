@@ -149,30 +149,30 @@ test('computeSummary reports win rate, max profit, and max loss', () => {
   assert.deepEqual(summary, { winRate: 0.5, maxProfit: 2000, maxLoss: -3000 });
 });
 
-test('buildHistogram buckets profits into 10000-yen bins from -300000 to 300000', () => {
+test('buildHistogram buckets profits into 10000-yen bins from -200000 to 200000', () => {
   const { buckets, underflow, overflow } = logic.buildHistogram([500, -500, 15000]);
-  assert.equal(buckets.length, 60);
-  assert.equal(buckets[30].min, 0);
-  assert.equal(buckets[30].max, 10000);
-  assert.equal(buckets[30].count, 1); // 500 yen
-  assert.equal(buckets[29].min, -10000);
-  assert.equal(buckets[29].count, 1); // -500 yen
-  assert.equal(buckets[31].min, 10000);
-  assert.equal(buckets[31].count, 1); // 15000 yen
+  assert.equal(buckets.length, 40);
+  assert.equal(buckets[20].min, 0);
+  assert.equal(buckets[20].max, 10000);
+  assert.equal(buckets[20].count, 1); // 500 yen
+  assert.equal(buckets[19].min, -10000);
+  assert.equal(buckets[19].count, 1); // -500 yen
+  assert.equal(buckets[21].min, 10000);
+  assert.equal(buckets[21].count, 1); // 15000 yen
   assert.equal(underflow, 0);
   assert.equal(overflow, 0);
 });
 
-test('buildHistogram treats exactly +-300000 as the edge bucket, not an outlier', () => {
-  const { buckets, underflow, overflow } = logic.buildHistogram([300000, -300000]);
-  assert.equal(buckets[59].count, 1); // top bucket [290000, 300000]
-  assert.equal(buckets[0].count, 1); // bottom bucket [-300000, -290000)
+test('buildHistogram treats exactly +-200000 as the edge bucket, not an outlier', () => {
+  const { buckets, underflow, overflow } = logic.buildHistogram([200000, -200000]);
+  assert.equal(buckets[39].count, 1); // top bucket [190000, 200000]
+  assert.equal(buckets[0].count, 1); // bottom bucket [-200000, -190000)
   assert.equal(underflow, 0);
   assert.equal(overflow, 0);
 });
 
-test('buildHistogram treats anything beyond +-300000 as an outlier bucket', () => {
-  const { underflow, overflow } = logic.buildHistogram([300001, -300001]);
+test('buildHistogram treats anything beyond +-200000 as an outlier bucket', () => {
+  const { underflow, overflow } = logic.buildHistogram([200001, -200001]);
   assert.equal(underflow, 1);
   assert.equal(overflow, 1);
 });

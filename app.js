@@ -66,9 +66,9 @@ function renderResults({ dailyProfits, snacksTotalYen, stockedBallsTotal }, sett
   });
 
   const bucketLabels = [
-    '-30万未満',
+    '-20万未満',
     ...histogram.buckets.map((b) => `${b.min / 10000}〜${b.max / 10000}万`),
-    '30万超',
+    '20万超',
   ];
   const bucketCounts = [histogram.underflow, ...histogram.buckets.map((b) => b.count), histogram.overflow];
 
