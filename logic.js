@@ -99,19 +99,23 @@ function simulateDays(spinsPerManEn, dailySpinCap, days, settlementMode, exchang
   let snacksTotalYen = 0;
   let stockedBallsTotal = 0;
   let totalToushiYen = 0;
+  let totalLeftoverYen = 0;
 
   for (let day = 0; day < days; day++) {
     const { profitYen, leftoverYen, toushiYen } = simulateDay(spinsPerManEn, dailySpinCap, exchangeYenPerBall);
     dailyProfits.push(profitYen);
     totalToushiYen += toushiYen;
+    totalLeftoverYen += leftoverYen;
+    const leftoverBalls = leftoverYen / exchangeYenPerBall;
     if (settlementMode === 'cash') {
-      snacksTotalYen += leftoverYen;
+      // Snacks are exchanged at the counter using the fixed purchase (貸玉) rate, not the selected 換金率
+      snacksTotalYen += leftoverBalls * BALL_YEN;
     } else {
-      stockedBallsTotal += leftoverYen / exchangeYenPerBall;
+      stockedBallsTotal += leftoverBalls;
     }
   }
 
-  return { dailyProfits, snacksTotalYen, stockedBallsTotal, totalToushiYen };
+  return { dailyProfits, snacksTotalYen, stockedBallsTotal, totalToushiYen, totalLeftoverYen };
 }
 
 function computeCumulative(dailyProfits) {

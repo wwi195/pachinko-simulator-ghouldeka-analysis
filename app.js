@@ -44,12 +44,11 @@ function formatYen(n) {
 let cumulativeChart = null;
 let histogramChart = null;
 
-function renderResults({ dailyProfits, snacksTotalYen, stockedBallsTotal, totalToushiYen }, settlementMode, exchangeYenPerBall) {
+function renderResults({ dailyProfits, snacksTotalYen, stockedBallsTotal, totalToushiYen, totalLeftoverYen }, settlementMode) {
   const cumulative = computeCumulative(dailyProfits);
   const summary = computeSummary(dailyProfits);
   const histogram = buildHistogram(dailyProfits);
   const outcomeCounts = computeOutcomeCounts(dailyProfits, DRAW_THRESHOLD_YEN);
-  const totalLeftoverYen = settlementMode === 'cash' ? snacksTotalYen : stockedBallsTotal * exchangeYenPerBall;
   const returnRate = computeReturnRate(dailyProfits, totalToushiYen, totalLeftoverYen);
 
   const referenceLabel = settlementMode === 'cash'
@@ -121,7 +120,7 @@ function handleSubmit(event) {
     inputs.exchangeYenPerBall
   );
   document.getElementById('results').classList.remove('hidden');
-  renderResults(result, inputs.settlementMode, inputs.exchangeYenPerBall);
+  renderResults(result, inputs.settlementMode);
 }
 
 document.addEventListener('DOMContentLoaded', () => {

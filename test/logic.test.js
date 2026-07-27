@@ -136,6 +136,7 @@ test('simulateDays in cash mode runs N days and tallies snack yen from leftovers
     snacksTotalYen: 200,
     stockedBallsTotal: 0,
     totalToushiYen: 10000,
+    totalLeftoverYen: 200,
   });
 });
 
@@ -147,7 +148,21 @@ test('simulateDays in stock mode tallies stocked balls instead of snack yen', ()
     snacksTotalYen: 0,
     stockedBallsTotal: 50,
     totalToushiYen: 10000,
+    totalLeftoverYen: 200,
   });
+});
+
+test('simulateDays reprices the cash-mode leftover (snacks) at the fixed 4円/球 rate, not the selected exchange rate', () => {
+  // Same day as the "settles at a non-等価 exchange rate" test: leftoverYen=496 at 3.57円/球,
+  // i.e. 496/3.57 leftover balls. Snacks should be priced at the fixed 4円/球 purchase rate instead,
+  // while totalLeftoverYen (used for the overall 還元率 calc) stays at the actual exchange rate.
+  const values = [0, 0.99];
+  const result = withMockRandom(values, () => logic.simulateDays(250, 250, 1, 'cash', 3.57));
+  const expectedSnacksYen = (496 / 3.57) * 4;
+  assert.equal(result.dailyProfits[0], -500);
+  assert.ok(Math.abs(result.snacksTotalYen - expectedSnacksYen) < 1e-9);
+  assert.notEqual(result.snacksTotalYen, 496);
+  assert.equal(result.totalLeftoverYen, 496);
 });
 
 test('computeCumulative returns the running total across days', () => {
