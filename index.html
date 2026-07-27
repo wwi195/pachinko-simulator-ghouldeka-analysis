@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>グールデカ 長期収支シミュレーター</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div id="app">
+    <h1>グールデカ 長期収支シミュレーター</h1>
+    <p class="subtitle">e東京喔種 超デカ超一撃ver／演出なし・統計検証用</p>
+
+    <form id="sim-form">
+      <div class="field">
+        <label for="spin-rate">回転数（10000円あたり）</label>
+        <input type="number" id="spin-rate" min="150" max="450" value="300" required>
+        <button type="button" id="border-toggle" class="link-btn">ボーダー値を確認</button>
+        <table id="border-table" class="border-table hidden">
+          <thead><tr><th>種別</th><th>回転数（1万円あたり）</th></tr></thead>
+          <tbody id="border-table-body"></tbody>
+        </table>
+      </div>
+
+      <div class="field">
+        <label>1日の回転数</label>
+        <div class="radio-group" id="daily-cap-group"></div>
+      </div>
+
+      <div class="field">
+        <label>決済モード</label>
+        <div class="radio-group">
+          <label><input type="radio" name="settlement-mode" value="cash" checked> 現金モード</label>
+          <label><input type="radio" name="settlement-mode" value="stock"> 貯玉モード</label>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="days">継続日数</label>
+        <input type="number" id="days" min="1" max="1000" value="100" required>
+      </div>
+
+      <button type="submit" id="run-btn">結果を見る</button>
+    </form>
+
+    <section id="results" class="hidden">
+      <h2>結果</h2>
+      <div class="summary-grid" id="summary-grid"></div>
+      <div class="chart-box">
+        <h3>収支推移（累積）</h3>
+        <canvas id="cumulative-chart"></canvas>
+      </div>
+      <div class="chart-box">
+        <h3>日次収支の分布</h3>
+        <canvas id="histogram-chart"></canvas>
+      </div>
+    </section>
+  </div>
+
+  <script src="logic.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
