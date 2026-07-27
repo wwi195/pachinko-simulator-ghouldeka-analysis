@@ -64,3 +64,32 @@ test('spinRush hit rate converges to P_RUSH over many trials', () => {
     `observed rate ${rate} too far from P_RUSH ${logic.P_RUSH}`
   );
 });
+
+test('runRush pays out a small (3000) hit then ends after 5 misses', () => {
+  // spinRush hit, small/big check (miss=small), then 5 miss spins to close the block
+  const balls = withMockRandom([0.01, 0.99, 0.5, 0.5, 0.5, 0.5, 0.5], () => logic.runRush());
+  assert.equal(balls, 2800);
+});
+
+test('runRush pays out a big (6000) hit, one uenose top-up win, then ends after 5 misses', () => {
+  // hit, big check (hit=big), uenose win, uenose lose, then 5 miss spins to close the block
+  const balls = withMockRandom(
+    [0.01, 0.01, 0.01, 0.99, 0.5, 0.5, 0.5, 0.5, 0.5],
+    () => logic.runRush()
+  );
+  assert.equal(balls, 5600 + 2800);
+});
+
+test('runRush pays out 0 when the initial 5-spin block is missed entirely', () => {
+  const balls = withMockRandom([0.99], () => logic.runRush());
+  assert.equal(balls, 0);
+});
+
+test('runRush keeps resetting the block as long as it keeps hitting small', () => {
+  // hit/small, hit/small, then 5 misses
+  const balls = withMockRandom(
+    [0.01, 0.99, 0.01, 0.99, 0.5, 0.5, 0.5, 0.5, 0.5],
+    () => logic.runRush()
+  );
+  assert.equal(balls, 2800 + 2800);
+});

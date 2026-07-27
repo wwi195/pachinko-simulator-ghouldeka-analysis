@@ -23,6 +23,33 @@ function spinRush() {
   return rand() < P_RUSH;
 }
 
+const RUSH_BLOCK_SIZE = 5;
+
+function runRush() {
+  let ballsWon = 0;
+  let remaining = RUSH_BLOCK_SIZE;
+
+  while (remaining > 0) {
+    remaining--;
+    if (spinRush()) {
+      remaining = RUSH_BLOCK_SIZE;
+      const big = rand() < 0.5;
+      if (big) {
+        ballsWon += 5600;
+        let continuing = true;
+        while (continuing) {
+          continuing = rand() < 0.5;
+          if (continuing) ballsWon += 2800;
+        }
+      } else {
+        ballsWon += 2800;
+      }
+    }
+  }
+
+  return ballsWon;
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     P_ZUGAR,
@@ -30,5 +57,7 @@ if (typeof module !== 'undefined' && module.exports) {
     P_RUSH,
     spinNormal,
     spinRush,
+    RUSH_BLOCK_SIZE,
+    runRush,
   };
 }
