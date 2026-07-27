@@ -63,7 +63,7 @@ function renderResults({ dailyProfits, snacksTotalYen, stockedBallsTotal, totalT
     <div class="stat"><span class="stat-label">最大損失</span><span class="stat-value">${formatYen(summary.maxLoss)}</span></div>
     <div class="stat"><span class="stat-label">勝敗</span><span class="stat-value">${outcomeCounts.winDays}勝${outcomeCounts.lossDays}敗</span></div>
     <div class="stat"><span class="stat-label">引き分け日数（±1万円）</span><span class="stat-value">${outcomeCounts.drawDays}日</span></div>
-    <div class="stat"><span class="stat-label">参考値</span><span class="stat-value">${referenceLabel}</span></div>
+    <div class="stat"><span class="stat-label">参考値</span><span class="stat-value small">${referenceLabel}</span></div>
   `;
 
   const cumulativeWithStart = [0, ...cumulative];

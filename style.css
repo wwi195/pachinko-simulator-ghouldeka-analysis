@@ -110,6 +110,7 @@ h1 { font-size: 1.4rem; margin-bottom: 4px; }
 
 .stat-label { color: var(--muted); font-size: 0.8rem; }
 .stat-value { font-size: 1.1rem; font-weight: bold; }
+.stat-value.small { font-size: 0.9rem; }
 
 .chart-box {
   background: var(--panel);
