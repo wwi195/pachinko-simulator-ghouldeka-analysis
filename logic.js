@@ -94,6 +94,43 @@ function simulateDay(spinsPerManEn, dailySpinCap) {
   return { profitYen, leftoverYen };
 }
 
+function simulateDays(spinsPerManEn, dailySpinCap, days, settlementMode) {
+  const dailyProfits = [];
+  let snacksTotalYen = 0;
+  let stockedBallsTotal = 0;
+
+  for (let day = 0; day < days; day++) {
+    const { profitYen, leftoverYen } = simulateDay(spinsPerManEn, dailySpinCap);
+    dailyProfits.push(profitYen);
+    if (settlementMode === 'cash') {
+      snacksTotalYen += leftoverYen;
+    } else {
+      stockedBallsTotal += leftoverYen / BALL_YEN;
+    }
+  }
+
+  return { dailyProfits, snacksTotalYen, stockedBallsTotal };
+}
+
+function computeCumulative(dailyProfits) {
+  const cumulative = [];
+  let running = 0;
+  for (const profit of dailyProfits) {
+    running += profit;
+    cumulative.push(running);
+  }
+  return cumulative;
+}
+
+function computeSummary(dailyProfits) {
+  const winDays = dailyProfits.filter((profit) => profit > 0).length;
+  return {
+    winRate: dailyProfits.length > 0 ? winDays / dailyProfits.length : 0,
+    maxProfit: Math.max(...dailyProfits),
+    maxLoss: Math.min(...dailyProfits),
+  };
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     P_ZUGAR,
@@ -109,5 +146,8 @@ if (typeof module !== 'undefined' && module.exports) {
     BALLS_PER_INVEST_UNIT,
     ballsPerSpin,
     simulateDay,
+    simulateDays,
+    computeCumulative,
+    computeSummary,
   };
 }

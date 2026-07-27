@@ -119,3 +119,32 @@ test('simulateDay runs a premium zugar into a RUSH session that pays no extra ba
   const result = withMockRandom(values, () => logic.simulateDay(250, 250));
   assert.deepEqual(result, { profitYen: 18000, leftoverYen: 0 });
 });
+
+test('simulateDays in cash mode runs N days and tallies snack yen from leftovers', () => {
+  const values = [0, 0.99];
+  const result = withMockRandom(values, () => logic.simulateDays(250, 250, 1, 'cash'));
+  assert.deepEqual(result, {
+    dailyProfits: [1000],
+    snacksTotalYen: 200,
+    stockedBallsTotal: 0,
+  });
+});
+
+test('simulateDays in stock mode tallies stocked balls instead of snack yen', () => {
+  const values = [0, 0.99];
+  const result = withMockRandom(values, () => logic.simulateDays(250, 250, 1, 'stock'));
+  assert.deepEqual(result, {
+    dailyProfits: [1000],
+    snacksTotalYen: 0,
+    stockedBallsTotal: 50,
+  });
+});
+
+test('computeCumulative returns the running total across days', () => {
+  assert.deepEqual(logic.computeCumulative([1000, -500, 2000]), [1000, 500, 2500]);
+});
+
+test('computeSummary reports win rate, max profit, and max loss', () => {
+  const summary = logic.computeSummary([1000, -500, 2000, -3000]);
+  assert.deepEqual(summary, { winRate: 0.5, maxProfit: 2000, maxLoss: -3000 });
+});
