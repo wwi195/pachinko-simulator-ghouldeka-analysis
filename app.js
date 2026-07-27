@@ -76,7 +76,9 @@ function renderResults({ dailyProfits, snacksTotalYen, stockedBallsTotal, totalT
   const cumulativeWithStart = [0, ...cumulative];
   const chartLabels = cumulativeWithStart.map((_, i) => i);
   const blueData = [...cumulativeWithStart];
-  const datasets = [{ label: '累積収支', data: blueData, borderColor: '#3b82f6', pointRadius: 0 }];
+  // Thin the line out as the day count grows, or dense 1000-day runs turn into an unreadable blob.
+  const cumulativeLineWidth = dailyProfits.length > 500 ? 1 : dailyProfits.length > 200 ? 1.5 : 2;
+  const datasets = [{ label: '累積収支', data: blueData, borderColor: '#3b82f6', borderWidth: cumulativeLineWidth, pointRadius: 0 }];
 
   if (settlementMode === 'stock') {
     const lastIndex = cumulativeWithStart.length - 1;
@@ -86,7 +88,7 @@ function renderResults({ dailyProfits, snacksTotalYen, stockedBallsTotal, totalT
     const redData = chartLabels.map(() => null);
     redData[lastIndex] = lastValue;
     redData[lastIndex + 1] = lastValue + flooredLeftoverYen;
-    datasets.push({ label: '貯玉加算後', data: redData, borderColor: '#dc2626', pointRadius: 0 });
+    datasets.push({ label: '貯玉加算後', data: redData, borderColor: '#dc2626', borderWidth: 2, pointRadius: 0 });
   }
 
   if (cumulativeChart) cumulativeChart.destroy();
