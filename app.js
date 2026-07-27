@@ -56,6 +56,7 @@ function renderResults({ dailyProfits, snacksTotalYen, stockedBallsTotal, totalT
     ? floorToSettlementUnit(totalLeftoverYen)
     : totalLeftoverYen;
   const returnRate = computeReturnRate(dailyProfits, totalToushiYen, flooredLeftoverYen);
+  const finalProfitYen = cumulative.length > 0 ? cumulative[cumulative.length - 1] : 0;
 
   const referenceLabel = settlementMode === 'cash'
     ? `お菓子になった合計金額: ${formatYen(snacksTotalYen)}`
@@ -64,6 +65,7 @@ function renderResults({ dailyProfits, snacksTotalYen, stockedBallsTotal, totalT
   document.getElementById('summary-grid').innerHTML = `
     <div class="stat"><span class="stat-label">勝率</span><span class="stat-value">${(summary.winRate * 100).toFixed(1)}%</span></div>
     <div class="stat"><span class="stat-label">総還元率</span><span class="stat-value">${returnRate.toFixed(1)}%</span></div>
+    <div class="stat"><span class="stat-label">最終収支</span><span class="stat-value">${formatYen(finalProfitYen)}</span></div>
     <div class="stat"><span class="stat-label">最大利益</span><span class="stat-value">${formatYen(summary.maxProfit)}</span></div>
     <div class="stat"><span class="stat-label">最大損失</span><span class="stat-value">${formatYen(summary.maxLoss)}</span></div>
     <div class="stat"><span class="stat-label">勝敗</span><span class="stat-value">${outcomeCounts.winDays}勝${outcomeCounts.lossDays}敗</span></div>
@@ -99,7 +101,10 @@ function renderResults({ dailyProfits, snacksTotalYen, stockedBallsTotal, totalT
       scales: {
         x: { title: { display: true, text: '経過日数' } },
         y: {
-          title: { display: true, text: '円' },
+          title: { display: true, text: '円（万円単位）' },
+          ticks: {
+            callback: (value) => `${(value / 10000).toLocaleString('ja-JP')}万`,
+          },
           grid: {
             color: (context) => (context.tick.value === 0 ? '#6b7280' : 'rgba(128, 128, 128, 0.2)'),
             lineWidth: (context) => (context.tick.value === 0 ? 2 : 1),
