@@ -50,7 +50,12 @@ function renderResults({ dailyProfits, snacksTotalYen, stockedBallsTotal, totalT
   const summary = computeSummary(dailyProfits);
   const histogram = buildHistogram(dailyProfits);
   const outcomeCounts = computeOutcomeCounts(dailyProfits, DRAW_THRESHOLD_YEN);
-  const returnRate = computeReturnRate(dailyProfits, totalToushiYen, totalLeftoverYen);
+  // In 貯玉モード, the banked balls are only redeemable in 500-yen units, so floor them
+  // before folding them into the return-rate calc (and the chart's stock-adjusted endpoint).
+  const flooredLeftoverYen = settlementMode === 'stock'
+    ? floorToSettlementUnit(totalLeftoverYen)
+    : totalLeftoverYen;
+  const returnRate = computeReturnRate(dailyProfits, totalToushiYen, flooredLeftoverYen);
 
   const referenceLabel = settlementMode === 'cash'
     ? `お菓子になった合計金額: ${formatYen(snacksTotalYen)}`
@@ -67,13 +72,27 @@ function renderResults({ dailyProfits, snacksTotalYen, stockedBallsTotal, totalT
   `;
 
   const cumulativeWithStart = [0, ...cumulative];
+  const chartLabels = cumulativeWithStart.map((_, i) => i);
+  const blueData = [...cumulativeWithStart];
+  const datasets = [{ label: '累積収支', data: blueData, borderColor: '#3b82f6', pointRadius: 0 }];
+
+  if (settlementMode === 'stock') {
+    const lastIndex = cumulativeWithStart.length - 1;
+    const lastValue = cumulativeWithStart[lastIndex];
+    chartLabels.push('＋貯玉');
+    blueData.push(null);
+    const redData = chartLabels.map(() => null);
+    redData[lastIndex] = lastValue;
+    redData[lastIndex + 1] = lastValue + flooredLeftoverYen;
+    datasets.push({ label: '貯玉加算後', data: redData, borderColor: '#dc2626', pointRadius: 0 });
+  }
 
   if (cumulativeChart) cumulativeChart.destroy();
   cumulativeChart = new Chart(document.getElementById('cumulative-chart'), {
     type: 'line',
     data: {
-      labels: cumulativeWithStart.map((_, i) => i),
-      datasets: [{ label: '累積収支', data: cumulativeWithStart, borderColor: '#3b82f6', pointRadius: 0 }],
+      labels: chartLabels,
+      datasets,
     },
     options: {
       responsive: true,

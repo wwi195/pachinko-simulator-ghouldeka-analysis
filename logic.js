@@ -191,6 +191,10 @@ function computeReturnRate(dailyProfits, totalToushiYen, totalLeftoverYen) {
   return (totalReturnYen / totalToushiYen) * 100;
 }
 
+function floorToSettlementUnit(yen) {
+  return Math.floor(yen / SETTLEMENT_UNIT_YEN) * SETTLEMENT_UNIT_YEN;
+}
+
 const DRAW_THRESHOLD_YEN = 10000;
 
 function computeOutcomeCounts(dailyProfits, drawThreshold) {
@@ -309,6 +313,7 @@ if (typeof module !== 'undefined' && module.exports) {
     computeCumulative,
     computeSummary,
     computeReturnRate,
+    floorToSettlementUnit,
     DRAW_THRESHOLD_YEN,
     computeOutcomeCounts,
     HISTOGRAM_FINE_BUCKET_WIDTH,

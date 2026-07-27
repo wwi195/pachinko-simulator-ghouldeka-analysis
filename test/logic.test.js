@@ -228,6 +228,12 @@ test('computeReturnRate returns 0 when there was no investment', () => {
   assert.equal(logic.computeReturnRate([], 0, 0), 0);
 });
 
+test('floorToSettlementUnit rounds down to the nearest 500 yen', () => {
+  assert.equal(logic.floorToSettlementUnit(1999), 1500);
+  assert.equal(logic.floorToSettlementUnit(2000), 2000);
+  assert.equal(logic.floorToSettlementUnit(499), 0);
+});
+
 test('DRAW_THRESHOLD_YEN is 10000 yen', () => {
   assert.equal(logic.DRAW_THRESHOLD_YEN, 10000);
 });
