@@ -91,17 +91,19 @@ function simulateDay(spinsPerManEn, dailySpinCap) {
   const leftoverYen = totalYen - settledYen;
   const profitYen = settledYen - toushi;
 
-  return { profitYen, leftoverYen };
+  return { profitYen, leftoverYen, toushiYen: toushi };
 }
 
 function simulateDays(spinsPerManEn, dailySpinCap, days, settlementMode) {
   const dailyProfits = [];
   let snacksTotalYen = 0;
   let stockedBallsTotal = 0;
+  let totalToushiYen = 0;
 
   for (let day = 0; day < days; day++) {
-    const { profitYen, leftoverYen } = simulateDay(spinsPerManEn, dailySpinCap);
+    const { profitYen, leftoverYen, toushiYen } = simulateDay(spinsPerManEn, dailySpinCap);
     dailyProfits.push(profitYen);
+    totalToushiYen += toushiYen;
     if (settlementMode === 'cash') {
       snacksTotalYen += leftoverYen;
     } else {
@@ -109,7 +111,7 @@ function simulateDays(spinsPerManEn, dailySpinCap, days, settlementMode) {
     }
   }
 
-  return { dailyProfits, snacksTotalYen, stockedBallsTotal };
+  return { dailyProfits, snacksTotalYen, stockedBallsTotal, totalToushiYen };
 }
 
 function computeCumulative(dailyProfits) {
@@ -129,6 +131,13 @@ function computeSummary(dailyProfits) {
     maxProfit: Math.max(...dailyProfits),
     maxLoss: Math.min(...dailyProfits),
   };
+}
+
+function computeReturnRate(dailyProfits, totalToushiYen, totalLeftoverYen) {
+  if (totalToushiYen === 0) return 0;
+  const totalProfitYen = dailyProfits.reduce((sum, profit) => sum + profit, 0);
+  const totalReturnYen = totalToushiYen + totalProfitYen + totalLeftoverYen;
+  return (totalReturnYen / totalToushiYen) * 100;
 }
 
 const HISTOGRAM_FINE_BUCKET_WIDTH = 10000;
@@ -191,10 +200,10 @@ const DAILY_SPIN_CAP_OPTIONS = [1000, 2000, 3000, 4000];
 const DEFAULT_DAILY_SPIN_CAP = 4000;
 const BORDER_TABLE = [
   { label: '等価', spins: 301 },
-  { label: '3.5円（28個）', spins: 31.8 },
-  { label: '3.3円（30個）', spins: 32.8 },
-  { label: '3.0円（33個）', spins: 34.3 },
-  { label: '2.5円（40個）', spins: 37.5 },
+  { label: '3.5円（28個）', spins: 318 },
+  { label: '3.3円（30個）', spins: 328 },
+  { label: '3.0円（33個）', spins: 343 },
+  { label: '2.5円（40個）', spins: 375 },
 ];
 
 if (typeof module !== 'undefined' && module.exports) {
@@ -215,6 +224,7 @@ if (typeof module !== 'undefined' && module.exports) {
     simulateDays,
     computeCumulative,
     computeSummary,
+    computeReturnRate,
     HISTOGRAM_FINE_BUCKET_WIDTH,
     HISTOGRAM_FINE_LIMIT,
     HISTOGRAM_COARSE_BUCKET_WIDTH,

@@ -102,14 +102,14 @@ test('ballsPerSpin derives balls-per-spin from rotations-per-10000-yen', () => {
 test('simulateDay with all misses spends exactly the investment needed for the cap', () => {
   // spinsPerManEn=250 -> 10 balls/spin; dailySpinCap=250 -> 2500 balls needed -> exactly 1 invest unit (10000 yen)
   const result = withMockRandom([0.99], () => logic.simulateDay(250, 250));
-  assert.deepEqual(result, { profitYen: -10000, leftoverYen: 0 });
+  assert.deepEqual(result, { profitYen: -10000, leftoverYen: 0, toushiYen: 10000 });
 });
 
 test('simulateDay credits a non-premium zugar win and leaves a sub-500-yen remainder', () => {
   // spin1: zugar (non-premium, +2800 balls, no RUSH). Remaining 249 spins all miss.
   const values = [0, 0.99];
   const result = withMockRandom(values, () => logic.simulateDay(250, 250));
-  assert.deepEqual(result, { profitYen: 1000, leftoverYen: 200 });
+  assert.deepEqual(result, { profitYen: 1000, leftoverYen: 200, toushiYen: 10000 });
 });
 
 test('simulateDay runs a premium zugar into a RUSH session that pays no extra balls', () => {
@@ -117,7 +117,7 @@ test('simulateDay runs a premium zugar into a RUSH session that pays no extra ba
   // Remaining 249 spins all miss.
   const values = [0, 0, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99];
   const result = withMockRandom(values, () => logic.simulateDay(250, 250));
-  assert.deepEqual(result, { profitYen: 18000, leftoverYen: 0 });
+  assert.deepEqual(result, { profitYen: 18000, leftoverYen: 0, toushiYen: 10000 });
 });
 
 test('simulateDays in cash mode runs N days and tallies snack yen from leftovers', () => {
@@ -127,6 +127,7 @@ test('simulateDays in cash mode runs N days and tallies snack yen from leftovers
     dailyProfits: [1000],
     snacksTotalYen: 200,
     stockedBallsTotal: 0,
+    totalToushiYen: 10000,
   });
 });
 
@@ -137,6 +138,7 @@ test('simulateDays in stock mode tallies stocked balls instead of snack yen', ()
     dailyProfits: [1000],
     snacksTotalYen: 0,
     stockedBallsTotal: 50,
+    totalToushiYen: 10000,
   });
 });
 
@@ -147,6 +149,16 @@ test('computeCumulative returns the running total across days', () => {
 test('computeSummary reports win rate, max profit, and max loss', () => {
   const summary = logic.computeSummary([1000, -500, 2000, -3000]);
   assert.deepEqual(summary, { winRate: 0.5, maxProfit: 2000, maxLoss: -3000 });
+});
+
+test('computeReturnRate expresses total return (profit + investment + leftover) as a percentage of investment', () => {
+  // day returned profit 1000 on a 10000-yen investment, with a 200-yen leftover still inside the machine's payout
+  const rate = logic.computeReturnRate([1000], 10000, 200);
+  assert.ok(Math.abs(rate - 112) < 1e-9, `expected ~112, got ${rate}`);
+});
+
+test('computeReturnRate returns 0 when there was no investment', () => {
+  assert.equal(logic.computeReturnRate([], 0, 0), 0);
 });
 
 test('buildHistogram uses 1万円 bins from -15万 to 15万 and 5万円 bins out to -25万/40万', () => {
@@ -188,9 +200,9 @@ test('UI constants expose the input range, daily-cap choices, and border referen
   assert.equal(logic.DEFAULT_DAILY_SPIN_CAP, 4000);
   assert.deepEqual(logic.BORDER_TABLE, [
     { label: '等価', spins: 301 },
-    { label: '3.5円（28個）', spins: 31.8 },
-    { label: '3.3円（30個）', spins: 32.8 },
-    { label: '3.0円（33個）', spins: 34.3 },
-    { label: '2.5円（40個）', spins: 37.5 },
+    { label: '3.5円（28個）', spins: 318 },
+    { label: '3.3円（30個）', spins: 328 },
+    { label: '3.0円（33個）', spins: 343 },
+    { label: '2.5円（40個）', spins: 375 },
   ]);
 });

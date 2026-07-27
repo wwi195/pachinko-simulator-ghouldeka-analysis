@@ -33,28 +33,33 @@ function formatYen(n) {
 let cumulativeChart = null;
 let histogramChart = null;
 
-function renderResults({ dailyProfits, snacksTotalYen, stockedBallsTotal }, settlementMode) {
+function renderResults({ dailyProfits, snacksTotalYen, stockedBallsTotal, totalToushiYen }, settlementMode) {
   const cumulative = computeCumulative(dailyProfits);
   const summary = computeSummary(dailyProfits);
   const histogram = buildHistogram(dailyProfits);
+  const totalLeftoverYen = settlementMode === 'cash' ? snacksTotalYen : stockedBallsTotal * BALL_YEN;
+  const returnRate = computeReturnRate(dailyProfits, totalToushiYen, totalLeftoverYen);
 
   const referenceLabel = settlementMode === 'cash'
     ? `お菓子になった合計金額: ${formatYen(snacksTotalYen)}`
-    : `累計貯玉残高: ${Math.round(stockedBallsTotal).toLocaleString('ja-JP')}球`;
+    : `累計貯玉残高: ${Math.round(stockedBallsTotal).toLocaleString('ja-JP')}球（${formatYen(totalLeftoverYen)}相当）`;
 
   document.getElementById('summary-grid').innerHTML = `
     <div class="stat"><span class="stat-label">勝率</span><span class="stat-value">${(summary.winRate * 100).toFixed(1)}%</span></div>
+    <div class="stat"><span class="stat-label">総還元率</span><span class="stat-value">${returnRate.toFixed(1)}%</span></div>
     <div class="stat"><span class="stat-label">最大利益</span><span class="stat-value">${formatYen(summary.maxProfit)}</span></div>
     <div class="stat"><span class="stat-label">最大損失</span><span class="stat-value">${formatYen(summary.maxLoss)}</span></div>
     <div class="stat"><span class="stat-label">参考値</span><span class="stat-value">${referenceLabel}</span></div>
   `;
 
+  const cumulativeWithStart = [0, ...cumulative];
+
   if (cumulativeChart) cumulativeChart.destroy();
   cumulativeChart = new Chart(document.getElementById('cumulative-chart'), {
     type: 'line',
     data: {
-      labels: cumulative.map((_, i) => i + 1),
-      datasets: [{ label: '累積収支', data: cumulative, borderColor: '#3b82f6', pointRadius: 0 }],
+      labels: cumulativeWithStart.map((_, i) => i),
+      datasets: [{ label: '累積収支', data: cumulativeWithStart, borderColor: '#3b82f6', pointRadius: 0 }],
     },
     options: {
       responsive: true,
