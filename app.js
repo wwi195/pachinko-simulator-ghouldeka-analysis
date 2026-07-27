@@ -1,0 +1,104 @@
+'use strict';
+
+function renderDailyCapOptions() {
+  const container = document.getElementById('daily-cap-group');
+  container.innerHTML = DAILY_SPIN_CAP_OPTIONS.map((cap) => `
+    <label>
+      <input type="radio" name="daily-cap" value="${cap}" ${cap === DEFAULT_DAILY_SPIN_CAP ? 'checked' : ''}>
+      ${cap}回転
+    </label>
+  `).join('');
+}
+
+function renderBorderTable() {
+  const tbody = document.getElementById('border-table-body');
+  tbody.innerHTML = BORDER_TABLE.map((row) => `
+    <tr><td>${row.label}</td><td>${row.spins}回転</td></tr>
+  `).join('');
+}
+
+function readInputs() {
+  return {
+    spinsPerManEn: Number(document.getElementById('spin-rate').value),
+    dailySpinCap: Number(document.querySelector('input[name="daily-cap"]:checked').value),
+    settlementMode: document.querySelector('input[name="settlement-mode"]:checked').value,
+    days: Number(document.getElementById('days').value),
+  };
+}
+
+function formatYen(n) {
+  return `${n.toLocaleString('ja-JP')}円`;
+}
+
+let cumulativeChart = null;
+let histogramChart = null;
+
+function renderResults({ dailyProfits, snacksTotalYen, stockedBallsTotal }, settlementMode) {
+  const cumulative = computeCumulative(dailyProfits);
+  const summary = computeSummary(dailyProfits);
+  const histogram = buildHistogram(dailyProfits);
+
+  const referenceLabel = settlementMode === 'cash'
+    ? `お菓子になった合計金額: ${formatYen(snacksTotalYen)}`
+    : `累計貯玉残高: ${stockedBallsTotal.toLocaleString('ja-JP')}球`;
+
+  document.getElementById('summary-grid').innerHTML = `
+    <div class="stat"><span class="stat-label">勝率</span><span class="stat-value">${(summary.winRate * 100).toFixed(1)}%</span></div>
+    <div class="stat"><span class="stat-label">最大利益</span><span class="stat-value">${formatYen(summary.maxProfit)}</span></div>
+    <div class="stat"><span class="stat-label">最大損失</span><span class="stat-value">${formatYen(summary.maxLoss)}</span></div>
+    <div class="stat"><span class="stat-label">参考値</span><span class="stat-value">${referenceLabel}</span></div>
+  `;
+
+  if (cumulativeChart) cumulativeChart.destroy();
+  cumulativeChart = new Chart(document.getElementById('cumulative-chart'), {
+    type: 'line',
+    data: {
+      labels: cumulative.map((_, i) => i + 1),
+      datasets: [{ label: '累積収支', data: cumulative, borderColor: '#3b82f6', pointRadius: 0 }],
+    },
+    options: {
+      responsive: true,
+      scales: {
+        x: { title: { display: true, text: '経過日数' } },
+        y: { title: { display: true, text: '円' } },
+      },
+    },
+  });
+
+  const bucketLabels = [
+    '-30万未満',
+    ...histogram.buckets.map((b) => `${b.min / 10000}〜${b.max / 10000}万`),
+    '30万超',
+  ];
+  const bucketCounts = [histogram.underflow, ...histogram.buckets.map((b) => b.count), histogram.overflow];
+
+  if (histogramChart) histogramChart.destroy();
+  histogramChart = new Chart(document.getElementById('histogram-chart'), {
+    type: 'bar',
+    data: {
+      labels: bucketLabels,
+      datasets: [{ label: '日数', data: bucketCounts, backgroundColor: '#3b82f6' }],
+    },
+    options: {
+      responsive: true,
+      scales: { y: { title: { display: true, text: '日数' } } },
+    },
+  });
+}
+
+function handleSubmit(event) {
+  event.preventDefault();
+  const inputs = readInputs();
+  const result = simulateDays(inputs.spinsPerManEn, inputs.dailySpinCap, inputs.days, inputs.settlementMode);
+  document.getElementById('results').classList.remove('hidden');
+  renderResults(result, inputs.settlementMode);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  renderDailyCapOptions();
+  renderBorderTable();
+  document.getElementById('border-toggle').addEventListener('click', () => {
+    document.getElementById('border-table').classList.toggle('hidden');
+  });
+  document.getElementById('sim-form').addEventListener('submit', handleSubmit);
+});
