@@ -66,9 +66,9 @@ function renderResults({ dailyProfits, snacksTotalYen, stockedBallsTotal }, sett
   });
 
   const bucketLabels = [
-    '-20万未満',
-    ...histogram.buckets.map((b) => `${b.min / 10000}〜${b.max / 10000}万`),
-    '20万超',
+    HISTOGRAM_LOW_OUTLIER_LABEL,
+    ...histogram.buckets.map((b) => b.label),
+    HISTOGRAM_HIGH_OUTLIER_LABEL,
   ];
   const bucketCounts = [histogram.underflow, ...histogram.buckets.map((b) => b.count), histogram.overflow];
 
@@ -84,6 +84,11 @@ function renderResults({ dailyProfits, snacksTotalYen, stockedBallsTotal }, sett
       scales: { y: { title: { display: true, text: '日数' } } },
     },
   });
+
+  document.getElementById('daily-list').innerHTML = dailyProfits.map((profit, i) => {
+    const cls = profit > 0 ? 'daily-win' : profit < 0 ? 'daily-loss' : '';
+    return `<li class="${cls}">${i + 1}日目：${formatYen(profit)}</li>`;
+  }).join('');
 }
 
 function handleSubmit(event) {
@@ -99,6 +104,9 @@ document.addEventListener('DOMContentLoaded', () => {
   renderBorderTable();
   document.getElementById('border-toggle').addEventListener('click', () => {
     document.getElementById('border-table').classList.toggle('hidden');
+  });
+  document.getElementById('daily-list-toggle').addEventListener('click', () => {
+    document.getElementById('daily-list').classList.toggle('hidden');
   });
   document.getElementById('sim-form').addEventListener('submit', handleSubmit);
 });
