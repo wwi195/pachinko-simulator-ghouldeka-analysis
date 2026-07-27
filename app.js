@@ -1,11 +1,11 @@
 'use strict';
 
-function renderDailyCapOptions() {
-  const container = document.getElementById('daily-cap-group');
-  container.innerHTML = DAILY_SPIN_CAP_OPTIONS.map((cap) => `
+function renderDayEndOptions() {
+  const container = document.getElementById('day-end-group');
+  container.innerHTML = DAY_END_OPTIONS.map((option) => `
     <label>
-      <input type="radio" name="daily-cap" value="${cap}" ${cap === DEFAULT_DAILY_SPIN_CAP ? 'checked' : ''}>
-      ${cap}回転
+      <input type="radio" name="day-end" value="${option.value}" ${option.value === DEFAULT_DAY_END_MODE ? 'checked' : ''}>
+      ${option.label}
     </label>
   `).join('');
 }
@@ -28,9 +28,10 @@ function renderExchangeRateOptions() {
 }
 
 function readInputs() {
+  const rawDayEnd = document.querySelector('input[name="day-end"]:checked').value;
   return {
     spinsPerManEn: Number(document.getElementById('spin-rate').value),
-    dailySpinCap: Number(document.querySelector('input[name="daily-cap"]:checked').value),
+    dayEndMode: /^\d+$/.test(rawDayEnd) ? Number(rawDayEnd) : rawDayEnd,
     exchangeYenPerBall: Number(document.querySelector('input[name="exchange-rate"]:checked').value),
     settlementMode: document.querySelector('input[name="settlement-mode"]:checked').value,
     days: Number(document.getElementById('days').value),
@@ -114,7 +115,7 @@ function handleSubmit(event) {
   const inputs = readInputs();
   const result = simulateDays(
     inputs.spinsPerManEn,
-    inputs.dailySpinCap,
+    inputs.dayEndMode,
     inputs.days,
     inputs.settlementMode,
     inputs.exchangeYenPerBall
@@ -124,7 +125,7 @@ function handleSubmit(event) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  renderDailyCapOptions();
+  renderDayEndOptions();
   renderBorderTable();
   renderExchangeRateOptions();
   document.getElementById('border-toggle').addEventListener('click', () => {

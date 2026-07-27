@@ -128,6 +128,41 @@ test('simulateDay settles at a non-等価 exchange rate while the investment sid
   assert.deepEqual(result, { profitYen: -500, leftoverYen: 496, toushiYen: 10000 });
 });
 
+test('simulateDayUntilEvent(zugar) stops right after a non-premium hit (no RUSH to play out)', () => {
+  // 3 misses (2 draws each), then a non-premium zugar hit on spin 4 -> stop immediately after payout.
+  // spinsPerManEn=250 -> 10 balls/spin. 4 spins cost 40 balls, covered by the single 2500-ball invest unit.
+  // mochiDama after 4 cost-deductions = 2500-40 = 2460, +2800 payout = 5260.
+  // totalYen(4円)=21040 -> floor to 21000 -> leftover 40 -> profit 21000-10000=11000
+  const values = [0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 0, 0.99];
+  const result = withMockRandom(values, () => logic.simulateDayUntilEvent(250, 'zugar', 4));
+  assert.deepEqual(result, { profitYen: 11000, leftoverYen: 40, toushiYen: 10000 });
+});
+
+test('simulateDayUntilEvent(zugar) plays a premium hit\'s RUSH out to completion before stopping', () => {
+  // Same 3 misses + hit on spin 4, but this time premium (+7000), RUSH immediately misses its block (+0).
+  // mochiDama = 2460 + 7000 + 0 = 9460. totalYen(4円)=37840 -> floor 37500 -> leftover 340 -> profit 27500
+  const values = [0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 0, 0, 0.99, 0.99, 0.99, 0.99, 0.99];
+  const result = withMockRandom(values, () => logic.simulateDayUntilEvent(250, 'zugar', 4));
+  assert.deepEqual(result, { profitYen: 27500, leftoverYen: 340, toushiYen: 10000 });
+});
+
+test('simulateDayUntilEvent(rush) ignores a non-premium hit and keeps playing until a RUSH-triggering hit', () => {
+  // spin1-2 miss, spin3 non-premium zugar hit (+2800, does NOT stop in 'rush' mode), spin4 miss,
+  // spin5 premium zugar hit (+7000, RUSH immediately misses its block +0) -> stop.
+  // mochiDama: 2490(after spin1 borrow) -10(spin2) -10(spin3 cost)+2800(spin3 payout) -10(spin4) -10(spin5 cost)+7000+0
+  //           = 2490-10-10+2800-10-10+7000 = 12250. totalYen(4円)=49000 -> exact multiple of 500 -> leftover 0
+  const values = [
+    0.99, 0.99, // spin1 miss
+    0.99, 0.99, // spin2 miss
+    0, 0.99,    // spin3 zugar, non-premium
+    0.99, 0.99, // spin4 miss
+    0, 0,       // spin5 zugar, premium
+    0.99, 0.99, 0.99, 0.99, 0.99, // RUSH: 5 misses, ends with 0 balls
+  ];
+  const result = withMockRandom(values, () => logic.simulateDayUntilEvent(250, 'rush', 4));
+  assert.deepEqual(result, { profitYen: 39000, leftoverYen: 0, toushiYen: 10000 });
+});
+
 test('simulateDays in cash mode runs N days and tallies snack yen from leftovers', () => {
   const values = [0, 0.99];
   const result = withMockRandom(values, () => logic.simulateDays(250, 250, 1, 'cash', 4));
@@ -150,6 +185,15 @@ test('simulateDays in stock mode tallies stocked balls instead of snack yen', ()
     totalToushiYen: 10000,
     totalLeftoverYen: 200,
   });
+});
+
+test('simulateDays dispatches to simulateDayUntilEvent when given a string day-end mode', () => {
+  // Same sequence as the "simulateDayUntilEvent(zugar) stops right after a non-premium hit" test above
+  const values = [0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 0, 0.99];
+  const result = withMockRandom(values, () => logic.simulateDays(250, 'zugar', 1, 'cash', 4));
+  assert.deepEqual(result.dailyProfits, [11000]);
+  assert.equal(result.totalToushiYen, 10000);
+  assert.equal(result.totalLeftoverYen, 40);
 });
 
 test('simulateDays reprices the cash-mode leftover (snacks) at the fixed 4円/球 rate, not the selected exchange rate', () => {
@@ -225,11 +269,18 @@ test('buildHistogram sorts profits into the right coarse or fine bucket', () => 
   assert.equal(overflow, 1);
 });
 
-test('UI constants expose the input range, daily-cap choices, and border reference table', () => {
+test('UI constants expose the input range, day-end choices, and border reference table', () => {
   assert.equal(logic.SPIN_RATE_MIN, 150);
   assert.equal(logic.SPIN_RATE_MAX, 450);
-  assert.deepEqual(logic.DAILY_SPIN_CAP_OPTIONS, [1000, 2000, 3000, 4000]);
-  assert.equal(logic.DEFAULT_DAILY_SPIN_CAP, 4000);
+  assert.deepEqual(logic.DAY_END_OPTIONS, [
+    { value: 1000, label: '1000回転' },
+    { value: 2000, label: '2000回転' },
+    { value: 3000, label: '3000回転' },
+    { value: 4000, label: '4000回転' },
+    { value: 'zugar', label: '図柄揃い即やめ' },
+    { value: 'rush', label: 'RUSH即やめ' },
+  ]);
+  assert.equal(logic.DEFAULT_DAY_END_MODE, 4000);
   assert.deepEqual(logic.EXCHANGE_RATE_OPTIONS, [
     { label: '等価', yenPerBall: 4 },
     { label: '3.57円交換', yenPerBall: 3.57 },

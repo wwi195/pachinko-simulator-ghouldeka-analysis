@@ -94,7 +94,54 @@ function simulateDay(spinsPerManEn, dailySpinCap, exchangeYenPerBall) {
   return { profitYen, leftoverYen, toushiYen: toushi };
 }
 
-function simulateDays(spinsPerManEn, dailySpinCap, days, settlementMode, exchangeYenPerBall) {
+// stopEvent: 'zugar' stops after any zugar hit resolves (including its RUSH, if premium).
+// 'rush' ignores non-premium zugar hits and keeps playing until a premium (RUSH-triggering) hit resolves.
+function simulateDayUntilEvent(spinsPerManEn, stopEvent, exchangeYenPerBall) {
+  const costPerSpin = ballsPerSpin(spinsPerManEn);
+  let mochiDama = 0;
+  let toushi = 0;
+  let stop = false;
+
+  while (!stop) {
+    if (mochiDama >= costPerSpin) {
+      mochiDama -= costPerSpin;
+    } else {
+      const shortfall = costPerSpin - mochiDama;
+      const units = Math.ceil(shortfall / BALLS_PER_INVEST_UNIT);
+      toushi += units * YEN_PER_INVEST_UNIT;
+      mochiDama += units * BALLS_PER_INVEST_UNIT - shortfall;
+    }
+
+    const result = spinNormal();
+    if (result.type === 'zugar') {
+      if (result.premium) {
+        mochiDama += 7000 + runRush();
+        stop = true;
+      } else {
+        mochiDama += 2800;
+        if (stopEvent === 'zugar') stop = true;
+      }
+    } else if (result.type === 'charge') {
+      mochiDama += 280;
+    }
+  }
+
+  const totalYen = mochiDama * exchangeYenPerBall;
+  const settledYen = Math.floor(totalYen / SETTLEMENT_UNIT_YEN) * SETTLEMENT_UNIT_YEN;
+  const leftoverYen = totalYen - settledYen;
+  const profitYen = settledYen - toushi;
+
+  return { profitYen, leftoverYen, toushiYen: toushi };
+}
+
+function simulateOneDay(spinsPerManEn, dayEndMode, exchangeYenPerBall) {
+  if (typeof dayEndMode === 'number') {
+    return simulateDay(spinsPerManEn, dayEndMode, exchangeYenPerBall);
+  }
+  return simulateDayUntilEvent(spinsPerManEn, dayEndMode, exchangeYenPerBall);
+}
+
+function simulateDays(spinsPerManEn, dayEndMode, days, settlementMode, exchangeYenPerBall) {
   const dailyProfits = [];
   let snacksTotalYen = 0;
   let stockedBallsTotal = 0;
@@ -102,7 +149,7 @@ function simulateDays(spinsPerManEn, dailySpinCap, days, settlementMode, exchang
   let totalLeftoverYen = 0;
 
   for (let day = 0; day < days; day++) {
-    const { profitYen, leftoverYen, toushiYen } = simulateDay(spinsPerManEn, dailySpinCap, exchangeYenPerBall);
+    const { profitYen, leftoverYen, toushiYen } = simulateOneDay(spinsPerManEn, dayEndMode, exchangeYenPerBall);
     dailyProfits.push(profitYen);
     totalToushiYen += toushiYen;
     totalLeftoverYen += leftoverYen;
@@ -216,8 +263,15 @@ function buildHistogram(dailyProfits) {
 
 const SPIN_RATE_MIN = 150;
 const SPIN_RATE_MAX = 450;
-const DAILY_SPIN_CAP_OPTIONS = [1000, 2000, 3000, 4000];
-const DEFAULT_DAILY_SPIN_CAP = 4000;
+const DAY_END_OPTIONS = [
+  { value: 1000, label: '1000回転' },
+  { value: 2000, label: '2000回転' },
+  { value: 3000, label: '3000回転' },
+  { value: 4000, label: '4000回転' },
+  { value: 'zugar', label: '図柄揃い即やめ' },
+  { value: 'rush', label: 'RUSH即やめ' },
+];
+const DEFAULT_DAY_END_MODE = 4000;
 const BORDER_TABLE = [
   { label: '等価', spins: 301 },
   { label: '3.5円（28個）', spins: 318 },
@@ -249,6 +303,8 @@ if (typeof module !== 'undefined' && module.exports) {
     BALLS_PER_INVEST_UNIT,
     ballsPerSpin,
     simulateDay,
+    simulateDayUntilEvent,
+    simulateOneDay,
     simulateDays,
     computeCumulative,
     computeSummary,
@@ -265,8 +321,8 @@ if (typeof module !== 'undefined' && module.exports) {
     buildHistogram,
     SPIN_RATE_MIN,
     SPIN_RATE_MAX,
-    DAILY_SPIN_CAP_OPTIONS,
-    DEFAULT_DAILY_SPIN_CAP,
+    DAY_END_OPTIONS,
+    DEFAULT_DAY_END_MODE,
     BORDER_TABLE,
     EXCHANGE_RATE_OPTIONS,
     DEFAULT_EXCHANGE_YEN_PER_BALL,
