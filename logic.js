@@ -131,6 +131,35 @@ function computeSummary(dailyProfits) {
   };
 }
 
+const HISTOGRAM_BUCKET_WIDTH = 10000;
+const HISTOGRAM_LIMIT = 300000;
+
+function buildHistogram(dailyProfits) {
+  const bucketCount = (HISTOGRAM_LIMIT * 2) / HISTOGRAM_BUCKET_WIDTH;
+  const buckets = [];
+  for (let i = 0; i < bucketCount; i++) {
+    const min = -HISTOGRAM_LIMIT + i * HISTOGRAM_BUCKET_WIDTH;
+    buckets.push({ min, max: min + HISTOGRAM_BUCKET_WIDTH, count: 0 });
+  }
+
+  let underflow = 0;
+  let overflow = 0;
+
+  for (const profit of dailyProfits) {
+    if (profit < -HISTOGRAM_LIMIT) {
+      underflow++;
+    } else if (profit > HISTOGRAM_LIMIT) {
+      overflow++;
+    } else {
+      let index = Math.floor((profit + HISTOGRAM_LIMIT) / HISTOGRAM_BUCKET_WIDTH);
+      if (index >= buckets.length) index = buckets.length - 1;
+      buckets[index].count++;
+    }
+  }
+
+  return { buckets, underflow, overflow };
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     P_ZUGAR,
@@ -149,5 +178,8 @@ if (typeof module !== 'undefined' && module.exports) {
     simulateDays,
     computeCumulative,
     computeSummary,
+    HISTOGRAM_BUCKET_WIDTH,
+    HISTOGRAM_LIMIT,
+    buildHistogram,
   };
 }
