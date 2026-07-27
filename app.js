@@ -17,10 +17,21 @@ function renderBorderTable() {
   `).join('');
 }
 
+function renderExchangeRateOptions() {
+  const container = document.getElementById('exchange-rate-group');
+  container.innerHTML = EXCHANGE_RATE_OPTIONS.map((option) => `
+    <label>
+      <input type="radio" name="exchange-rate" value="${option.yenPerBall}" ${option.yenPerBall === DEFAULT_EXCHANGE_YEN_PER_BALL ? 'checked' : ''}>
+      ${option.label}
+    </label>
+  `).join('');
+}
+
 function readInputs() {
   return {
     spinsPerManEn: Number(document.getElementById('spin-rate').value),
     dailySpinCap: Number(document.querySelector('input[name="daily-cap"]:checked').value),
+    exchangeYenPerBall: Number(document.querySelector('input[name="exchange-rate"]:checked').value),
     settlementMode: document.querySelector('input[name="settlement-mode"]:checked').value,
     days: Number(document.getElementById('days').value),
   };
@@ -33,11 +44,12 @@ function formatYen(n) {
 let cumulativeChart = null;
 let histogramChart = null;
 
-function renderResults({ dailyProfits, snacksTotalYen, stockedBallsTotal, totalToushiYen }, settlementMode) {
+function renderResults({ dailyProfits, snacksTotalYen, stockedBallsTotal, totalToushiYen }, settlementMode, exchangeYenPerBall) {
   const cumulative = computeCumulative(dailyProfits);
   const summary = computeSummary(dailyProfits);
   const histogram = buildHistogram(dailyProfits);
-  const totalLeftoverYen = settlementMode === 'cash' ? snacksTotalYen : stockedBallsTotal * BALL_YEN;
+  const outcomeCounts = computeOutcomeCounts(dailyProfits, DRAW_THRESHOLD_YEN);
+  const totalLeftoverYen = settlementMode === 'cash' ? snacksTotalYen : stockedBallsTotal * exchangeYenPerBall;
   const returnRate = computeReturnRate(dailyProfits, totalToushiYen, totalLeftoverYen);
 
   const referenceLabel = settlementMode === 'cash'
@@ -49,6 +61,8 @@ function renderResults({ dailyProfits, snacksTotalYen, stockedBallsTotal, totalT
     <div class="stat"><span class="stat-label">総還元率</span><span class="stat-value">${returnRate.toFixed(1)}%</span></div>
     <div class="stat"><span class="stat-label">最大利益</span><span class="stat-value">${formatYen(summary.maxProfit)}</span></div>
     <div class="stat"><span class="stat-label">最大損失</span><span class="stat-value">${formatYen(summary.maxLoss)}</span></div>
+    <div class="stat"><span class="stat-label">勝敗</span><span class="stat-value">${outcomeCounts.winDays}勝${outcomeCounts.lossDays}敗</span></div>
+    <div class="stat"><span class="stat-label">引き分け日数（±1万円）</span><span class="stat-value">${outcomeCounts.drawDays}日</span></div>
     <div class="stat"><span class="stat-label">参考値</span><span class="stat-value">${referenceLabel}</span></div>
   `;
 
@@ -99,14 +113,21 @@ function renderResults({ dailyProfits, snacksTotalYen, stockedBallsTotal, totalT
 function handleSubmit(event) {
   event.preventDefault();
   const inputs = readInputs();
-  const result = simulateDays(inputs.spinsPerManEn, inputs.dailySpinCap, inputs.days, inputs.settlementMode);
+  const result = simulateDays(
+    inputs.spinsPerManEn,
+    inputs.dailySpinCap,
+    inputs.days,
+    inputs.settlementMode,
+    inputs.exchangeYenPerBall
+  );
   document.getElementById('results').classList.remove('hidden');
-  renderResults(result, inputs.settlementMode);
+  renderResults(result, inputs.settlementMode, inputs.exchangeYenPerBall);
 }
 
 document.addEventListener('DOMContentLoaded', () => {
   renderDailyCapOptions();
   renderBorderTable();
+  renderExchangeRateOptions();
   document.getElementById('border-toggle').addEventListener('click', () => {
     document.getElementById('border-table').classList.toggle('hidden');
   });

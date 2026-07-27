@@ -101,14 +101,14 @@ test('ballsPerSpin derives balls-per-spin from rotations-per-10000-yen', () => {
 
 test('simulateDay with all misses spends exactly the investment needed for the cap', () => {
   // spinsPerManEn=250 -> 10 balls/spin; dailySpinCap=250 -> 2500 balls needed -> exactly 1 invest unit (10000 yen)
-  const result = withMockRandom([0.99], () => logic.simulateDay(250, 250));
+  const result = withMockRandom([0.99], () => logic.simulateDay(250, 250, 4));
   assert.deepEqual(result, { profitYen: -10000, leftoverYen: 0, toushiYen: 10000 });
 });
 
 test('simulateDay credits a non-premium zugar win and leaves a sub-500-yen remainder', () => {
   // spin1: zugar (non-premium, +2800 balls, no RUSH). Remaining 249 spins all miss.
   const values = [0, 0.99];
-  const result = withMockRandom(values, () => logic.simulateDay(250, 250));
+  const result = withMockRandom(values, () => logic.simulateDay(250, 250, 4));
   assert.deepEqual(result, { profitYen: 1000, leftoverYen: 200, toushiYen: 10000 });
 });
 
@@ -116,13 +116,21 @@ test('simulateDay runs a premium zugar into a RUSH session that pays no extra ba
   // spin1: zugar premium (+7000 balls) -> RUSH immediately misses its 5-spin block (+0).
   // Remaining 249 spins all miss.
   const values = [0, 0, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99];
-  const result = withMockRandom(values, () => logic.simulateDay(250, 250));
+  const result = withMockRandom(values, () => logic.simulateDay(250, 250, 4));
   assert.deepEqual(result, { profitYen: 18000, leftoverYen: 0, toushiYen: 10000 });
+});
+
+test('simulateDay settles at a non-等価 exchange rate while the investment side stays pegged to 4円/球', () => {
+  // Same non-premium zugar win as above (mochiDama ends at 2800 balls), but cashed out at 3.57円/球
+  // instead of 4円/球: 2800*3.57=9996 -> floor to 9500 -> leftover 496 -> profit 9500-10000=-500
+  const values = [0, 0.99];
+  const result = withMockRandom(values, () => logic.simulateDay(250, 250, 3.57));
+  assert.deepEqual(result, { profitYen: -500, leftoverYen: 496, toushiYen: 10000 });
 });
 
 test('simulateDays in cash mode runs N days and tallies snack yen from leftovers', () => {
   const values = [0, 0.99];
-  const result = withMockRandom(values, () => logic.simulateDays(250, 250, 1, 'cash'));
+  const result = withMockRandom(values, () => logic.simulateDays(250, 250, 1, 'cash', 4));
   assert.deepEqual(result, {
     dailyProfits: [1000],
     snacksTotalYen: 200,
@@ -133,7 +141,7 @@ test('simulateDays in cash mode runs N days and tallies snack yen from leftovers
 
 test('simulateDays in stock mode tallies stocked balls instead of snack yen', () => {
   const values = [0, 0.99];
-  const result = withMockRandom(values, () => logic.simulateDays(250, 250, 1, 'stock'));
+  const result = withMockRandom(values, () => logic.simulateDays(250, 250, 1, 'stock', 4));
   assert.deepEqual(result, {
     dailyProfits: [1000],
     snacksTotalYen: 0,
@@ -159,6 +167,15 @@ test('computeReturnRate expresses total return (profit + investment + leftover) 
 
 test('computeReturnRate returns 0 when there was no investment', () => {
   assert.equal(logic.computeReturnRate([], 0, 0), 0);
+});
+
+test('DRAW_THRESHOLD_YEN is 10000 yen', () => {
+  assert.equal(logic.DRAW_THRESHOLD_YEN, 10000);
+});
+
+test('computeOutcomeCounts classifies days as win/loss/draw using +-drawThreshold', () => {
+  const counts = logic.computeOutcomeCounts([15000, -15000, 5000, -5000, 10000, -10000, 0], 10000);
+  assert.deepEqual(counts, { winDays: 1, lossDays: 1, drawDays: 5 });
 });
 
 test('buildHistogram uses 1万円 bins from -15万 to 15万 and 5万円 bins out to -25万/40万', () => {
@@ -198,6 +215,13 @@ test('UI constants expose the input range, daily-cap choices, and border referen
   assert.equal(logic.SPIN_RATE_MAX, 450);
   assert.deepEqual(logic.DAILY_SPIN_CAP_OPTIONS, [1000, 2000, 3000, 4000]);
   assert.equal(logic.DEFAULT_DAILY_SPIN_CAP, 4000);
+  assert.deepEqual(logic.EXCHANGE_RATE_OPTIONS, [
+    { label: '等価', yenPerBall: 4 },
+    { label: '3.57円交換', yenPerBall: 3.57 },
+    { label: '3.33円交換', yenPerBall: 3.33 },
+    { label: '2.5円交換', yenPerBall: 2.5 },
+  ]);
+  assert.equal(logic.DEFAULT_EXCHANGE_YEN_PER_BALL, 4);
   assert.deepEqual(logic.BORDER_TABLE, [
     { label: '等価', spins: 301 },
     { label: '3.5円（28個）', spins: 318 },
