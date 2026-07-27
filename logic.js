@@ -131,29 +131,54 @@ function computeSummary(dailyProfits) {
   };
 }
 
-const HISTOGRAM_BUCKET_WIDTH = 10000;
-const HISTOGRAM_LIMIT = 200000;
+const HISTOGRAM_FINE_BUCKET_WIDTH = 10000;
+const HISTOGRAM_FINE_LIMIT = 150000; // 1万円 bins span [-150000, 150000)
+const HISTOGRAM_COARSE_BUCKET_WIDTH = 50000;
+const HISTOGRAM_LOW_LIMIT = -250000; // coarse loss bins stop here
+const HISTOGRAM_HIGH_LIMIT = 400000; // coarse profit bins stop here
+const HISTOGRAM_LOW_OUTLIER_LABEL = '-25万円未満';
+const HISTOGRAM_HIGH_OUTLIER_LABEL = '40万円以上';
 
-function buildHistogram(dailyProfits) {
-  const bucketCount = (HISTOGRAM_LIMIT * 2) / HISTOGRAM_BUCKET_WIDTH;
-  const buckets = [];
-  for (let i = 0; i < bucketCount; i++) {
-    const min = -HISTOGRAM_LIMIT + i * HISTOGRAM_BUCKET_WIDTH;
-    buckets.push({ min, max: min + HISTOGRAM_BUCKET_WIDTH, count: 0 });
+function buildHistogramBucketDefs() {
+  const defs = [];
+
+  for (let v = HISTOGRAM_LOW_LIMIT; v < -HISTOGRAM_FINE_LIMIT; v += HISTOGRAM_COARSE_BUCKET_WIDTH) {
+    const min = v;
+    const max = v + HISTOGRAM_COARSE_BUCKET_WIDTH;
+    defs.push({ min, max, label: `-${Math.abs(max) / 10000 + 1}〜-${Math.abs(min) / 10000}万` });
   }
 
+  for (let v = -HISTOGRAM_FINE_LIMIT; v < HISTOGRAM_FINE_LIMIT; v += HISTOGRAM_FINE_BUCKET_WIDTH) {
+    const min = v;
+    const max = v + HISTOGRAM_FINE_BUCKET_WIDTH;
+    defs.push({ min, max, label: `${min / 10000}〜${max / 10000}万` });
+  }
+
+  for (let v = HISTOGRAM_FINE_LIMIT; v < HISTOGRAM_HIGH_LIMIT; v += HISTOGRAM_COARSE_BUCKET_WIDTH) {
+    const min = v;
+    const max = v + HISTOGRAM_COARSE_BUCKET_WIDTH;
+    defs.push({ min, max, label: `${min / 10000 + 1}〜${max / 10000}万` });
+  }
+
+  return defs;
+}
+
+const HISTOGRAM_BUCKET_DEFS = buildHistogramBucketDefs();
+
+function buildHistogram(dailyProfits) {
+  const buckets = HISTOGRAM_BUCKET_DEFS.map((def) => ({ ...def, count: 0 }));
   let underflow = 0;
   let overflow = 0;
 
   for (const profit of dailyProfits) {
-    if (profit < -HISTOGRAM_LIMIT) {
+    if (profit < HISTOGRAM_LOW_LIMIT) {
       underflow++;
-    } else if (profit > HISTOGRAM_LIMIT) {
+    } else if (profit > HISTOGRAM_HIGH_LIMIT) {
       overflow++;
+    } else if (profit === HISTOGRAM_HIGH_LIMIT) {
+      buckets[buckets.length - 1].count++;
     } else {
-      let index = Math.floor((profit + HISTOGRAM_LIMIT) / HISTOGRAM_BUCKET_WIDTH);
-      if (index >= buckets.length) index = buckets.length - 1;
-      buckets[index].count++;
+      buckets.find((bucket) => profit >= bucket.min && profit < bucket.max).count++;
     }
   }
 
@@ -190,8 +215,13 @@ if (typeof module !== 'undefined' && module.exports) {
     simulateDays,
     computeCumulative,
     computeSummary,
-    HISTOGRAM_BUCKET_WIDTH,
-    HISTOGRAM_LIMIT,
+    HISTOGRAM_FINE_BUCKET_WIDTH,
+    HISTOGRAM_FINE_LIMIT,
+    HISTOGRAM_COARSE_BUCKET_WIDTH,
+    HISTOGRAM_LOW_LIMIT,
+    HISTOGRAM_HIGH_LIMIT,
+    HISTOGRAM_LOW_OUTLIER_LABEL,
+    HISTOGRAM_HIGH_OUTLIER_LABEL,
     buildHistogram,
     SPIN_RATE_MIN,
     SPIN_RATE_MAX,

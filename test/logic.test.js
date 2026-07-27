@@ -149,30 +149,34 @@ test('computeSummary reports win rate, max profit, and max loss', () => {
   assert.deepEqual(summary, { winRate: 0.5, maxProfit: 2000, maxLoss: -3000 });
 });
 
-test('buildHistogram buckets profits into 10000-yen bins from -200000 to 200000', () => {
-  const { buckets, underflow, overflow } = logic.buildHistogram([500, -500, 15000]);
-  assert.equal(buckets.length, 40);
-  assert.equal(buckets[20].min, 0);
-  assert.equal(buckets[20].max, 10000);
-  assert.equal(buckets[20].count, 1); // 500 yen
-  assert.equal(buckets[19].min, -10000);
-  assert.equal(buckets[19].count, 1); // -500 yen
-  assert.equal(buckets[21].min, 10000);
-  assert.equal(buckets[21].count, 1); // 15000 yen
-  assert.equal(underflow, 0);
-  assert.equal(overflow, 0);
+test('buildHistogram uses 1万円 bins from -15万 to 15万 and 5万円 bins out to -25万/40万', () => {
+  const { buckets } = logic.buildHistogram([]);
+  assert.equal(buckets.length, 37);
+  assert.deepEqual(buckets[0], { min: -250000, max: -200000, label: '-21〜-25万', count: 0 });
+  assert.deepEqual(buckets[1], { min: -200000, max: -150000, label: '-16〜-20万', count: 0 });
+  assert.deepEqual(buckets[2], { min: -150000, max: -140000, label: '-15〜-14万', count: 0 });
+  assert.deepEqual(buckets[17], { min: 0, max: 10000, label: '0〜1万', count: 0 });
+  assert.deepEqual(buckets[31], { min: 140000, max: 150000, label: '14〜15万', count: 0 });
+  assert.deepEqual(buckets[32], { min: 150000, max: 200000, label: '16〜20万', count: 0 });
+  assert.deepEqual(buckets[33], { min: 200000, max: 250000, label: '21〜25万', count: 0 });
+  assert.deepEqual(buckets[36], { min: 350000, max: 400000, label: '36〜40万', count: 0 });
 });
 
-test('buildHistogram treats exactly +-200000 as the edge bucket, not an outlier', () => {
-  const { buckets, underflow, overflow } = logic.buildHistogram([200000, -200000]);
-  assert.equal(buckets[39].count, 1); // top bucket [190000, 200000]
-  assert.equal(buckets[0].count, 1); // bottom bucket [-200000, -190000)
-  assert.equal(underflow, 0);
-  assert.equal(overflow, 0);
-});
-
-test('buildHistogram treats anything beyond +-200000 as an outlier bucket', () => {
-  const { underflow, overflow } = logic.buildHistogram([200001, -200001]);
+test('buildHistogram sorts profits into the right coarse or fine bucket', () => {
+  const { buckets, underflow, overflow } = logic.buildHistogram([
+    -260000, // underflow (below -25万)
+    -250000, // edge -> last coarse loss bucket
+    -180000, // coarse loss bucket
+    500, // fine bucket
+    220000, // coarse profit bucket
+    400000, // edge -> last coarse profit bucket
+    400001, // overflow (above 40万)
+  ]);
+  assert.equal(buckets[0].count, 1); // -250000
+  assert.equal(buckets[1].count, 1); // -180000
+  assert.equal(buckets[17].count, 1); // 500 yen
+  assert.equal(buckets[33].count, 1); // 220000
+  assert.equal(buckets[36].count, 1); // 400000
   assert.equal(underflow, 1);
   assert.equal(overflow, 1);
 });
