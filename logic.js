@@ -94,6 +94,10 @@ function simulateDay(spinsPerManEn, dailySpinCap, exchangeYenPerBall) {
   return { profitYen, leftoverYen, toushiYen: toushi };
 }
 
+// Hard ceiling on event-triggered days so an unlucky run can't invest indefinitely
+// waiting for the triggering event. Matches the largest fixed-rotation day-end option.
+const EVENT_MODE_SPIN_CAP = 4000;
+
 // stopEvent: 'zugar' stops after any zugar hit resolves (including its RUSH, if premium).
 // 'rush' ignores non-premium zugar hits and keeps playing until a premium (RUSH-triggering) hit resolves.
 function simulateDayUntilEvent(spinsPerManEn, stopEvent, exchangeYenPerBall) {
@@ -101,8 +105,10 @@ function simulateDayUntilEvent(spinsPerManEn, stopEvent, exchangeYenPerBall) {
   let mochiDama = 0;
   let toushi = 0;
   let stop = false;
+  let spinCount = 0;
 
-  while (!stop) {
+  while (!stop && spinCount < EVENT_MODE_SPIN_CAP) {
+    spinCount++;
     if (mochiDama >= costPerSpin) {
       mochiDama -= costPerSpin;
     } else {
@@ -307,6 +313,7 @@ if (typeof module !== 'undefined' && module.exports) {
     BALLS_PER_INVEST_UNIT,
     ballsPerSpin,
     simulateDay,
+    EVENT_MODE_SPIN_CAP,
     simulateDayUntilEvent,
     simulateOneDay,
     simulateDays,

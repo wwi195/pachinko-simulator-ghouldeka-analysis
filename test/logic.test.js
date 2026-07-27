@@ -163,6 +163,14 @@ test('simulateDayUntilEvent(rush) ignores a non-premium hit and keeps playing un
   assert.deepEqual(result, { profitYen: 39000, leftoverYen: 0, toushiYen: 10000 });
 });
 
+test('simulateDayUntilEvent stops after EVENT_MODE_SPIN_CAP spins even if the triggering event never occurs', () => {
+  // All misses forever: without a cap this would loop indefinitely waiting for a zugar hit.
+  // spinsPerManEn=250 -> 10 balls/spin. 4000 spins * 10 balls = 40000 balls = exactly 16 invest units (160000 yen).
+  assert.equal(logic.EVENT_MODE_SPIN_CAP, 4000);
+  const result = withMockRandom([0.99], () => logic.simulateDayUntilEvent(250, 'zugar', 4));
+  assert.deepEqual(result, { profitYen: -160000, leftoverYen: 0, toushiYen: 160000 });
+});
+
 test('simulateDays in cash mode runs N days and tallies snack yen from leftovers', () => {
   const values = [0, 0.99];
   const result = withMockRandom(values, () => logic.simulateDays(250, 250, 1, 'cash', 4));

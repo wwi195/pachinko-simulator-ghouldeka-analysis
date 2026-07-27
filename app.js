@@ -98,7 +98,13 @@ function renderResults({ dailyProfits, snacksTotalYen, stockedBallsTotal, totalT
       responsive: true,
       scales: {
         x: { title: { display: true, text: '経過日数' } },
-        y: { title: { display: true, text: '円' } },
+        y: {
+          title: { display: true, text: '円' },
+          grid: {
+            color: (context) => (context.tick.value === 0 ? '#6b7280' : 'rgba(128, 128, 128, 0.2)'),
+            lineWidth: (context) => (context.tick.value === 0 ? 2 : 1),
+          },
+        },
       },
     },
   });
