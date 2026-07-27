@@ -160,6 +160,18 @@ function buildHistogram(dailyProfits) {
   return { buckets, underflow, overflow };
 }
 
+const SPIN_RATE_MIN = 150;
+const SPIN_RATE_MAX = 450;
+const DAILY_SPIN_CAP_OPTIONS = [1000, 2000, 3000, 4000];
+const DEFAULT_DAILY_SPIN_CAP = 4000;
+const BORDER_TABLE = [
+  { label: '等価', spins: 301 },
+  { label: '3.5円（28個）', spins: 31.8 },
+  { label: '3.3円（30個）', spins: 32.8 },
+  { label: '3.0円（33個）', spins: 34.3 },
+  { label: '2.5円（40個）', spins: 37.5 },
+];
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     P_ZUGAR,
@@ -181,5 +193,10 @@ if (typeof module !== 'undefined' && module.exports) {
     HISTOGRAM_BUCKET_WIDTH,
     HISTOGRAM_LIMIT,
     buildHistogram,
+    SPIN_RATE_MIN,
+    SPIN_RATE_MAX,
+    DAILY_SPIN_CAP_OPTIONS,
+    DEFAULT_DAILY_SPIN_CAP,
+    BORDER_TABLE,
   };
 }

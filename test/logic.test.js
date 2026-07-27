@@ -176,3 +176,17 @@ test('buildHistogram treats anything beyond +-300000 as an outlier bucket', () =
   assert.equal(underflow, 1);
   assert.equal(overflow, 1);
 });
+
+test('UI constants expose the input range, daily-cap choices, and border reference table', () => {
+  assert.equal(logic.SPIN_RATE_MIN, 150);
+  assert.equal(logic.SPIN_RATE_MAX, 450);
+  assert.deepEqual(logic.DAILY_SPIN_CAP_OPTIONS, [1000, 2000, 3000, 4000]);
+  assert.equal(logic.DEFAULT_DAILY_SPIN_CAP, 4000);
+  assert.deepEqual(logic.BORDER_TABLE, [
+    { label: '等価', spins: 301 },
+    { label: '3.5円（28個）', spins: 31.8 },
+    { label: '3.3円（30個）', spins: 32.8 },
+    { label: '3.0円（33個）', spins: 34.3 },
+    { label: '2.5円（40個）', spins: 37.5 },
+  ]);
+});
