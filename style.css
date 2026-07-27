@@ -33,6 +33,14 @@ body {
   padding: 24px 16px 64px;
 }
 
+.header-image {
+  display: block;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto 16px;
+  border-radius: 8px;
+}
+
 h1 { font-size: 1.4rem; margin-bottom: 4px; }
 .subtitle { color: var(--muted); margin-top: 0; margin-bottom: 24px; font-size: 0.9rem; }
 
