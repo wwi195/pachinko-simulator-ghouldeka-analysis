@@ -27,7 +27,7 @@ function readInputs() {
 }
 
 function formatYen(n) {
-  return `${n.toLocaleString('ja-JP')}円`;
+  return `${Math.round(n).toLocaleString('ja-JP')}円`;
 }
 
 let cumulativeChart = null;
@@ -40,7 +40,7 @@ function renderResults({ dailyProfits, snacksTotalYen, stockedBallsTotal }, sett
 
   const referenceLabel = settlementMode === 'cash'
     ? `お菓子になった合計金額: ${formatYen(snacksTotalYen)}`
-    : `累計貯玉残高: ${stockedBallsTotal.toLocaleString('ja-JP')}球`;
+    : `累計貯玉残高: ${Math.round(stockedBallsTotal).toLocaleString('ja-JP')}球`;
 
   document.getElementById('summary-grid').innerHTML = `
     <div class="stat"><span class="stat-label">勝率</span><span class="stat-value">${(summary.winRate * 100).toFixed(1)}%</span></div>
