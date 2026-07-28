@@ -43,6 +43,8 @@ body {
 
 h1 { font-size: 1.4rem; margin-bottom: 4px; }
 .subtitle { color: var(--muted); margin-top: 0; margin-bottom: 24px; font-size: 0.9rem; }
+.source-note { color: var(--muted); margin-top: -12px; margin-bottom: 24px; font-size: 0.8rem; line-height: 1.5; }
+.source-note a { color: var(--accent); }
 
 #sim-form {
   background: var(--panel);
