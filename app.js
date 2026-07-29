@@ -61,16 +61,17 @@ function renderResults({ dailyProfits, snacksTotalYen, stockedBallsTotal, totalT
   const referenceLabel = settlementMode === 'cash'
     ? `お菓子になった合計金額: ${formatYen(snacksTotalYen)}`
     : `累計貯玉残高: ${Math.round(stockedBallsTotal).toLocaleString('ja-JP')}球（${formatYen(totalLeftoverYen)}相当）`;
+  const referenceHeading = settlementMode === 'cash' ? '参考値（余り玉合計）' : '参考値';
 
   document.getElementById('summary-grid').innerHTML = `
     <div class="stat"><span class="stat-label">勝率</span><span class="stat-value">${(summary.winRate * 100).toFixed(1)}%</span></div>
     <div class="stat"><span class="stat-label">総還元率</span><span class="stat-value">${returnRate.toFixed(1)}%</span></div>
     <div class="stat"><span class="stat-label">最終収支</span><span class="stat-value">${formatYen(finalProfitYen)}</span></div>
-    <div class="stat"><span class="stat-label">最大利益</span><span class="stat-value">${formatYen(summary.maxProfit)}</span></div>
-    <div class="stat"><span class="stat-label">最大損失</span><span class="stat-value">${formatYen(summary.maxLoss)}</span></div>
+    <div class="stat"><span class="stat-label">1日当たり最大利益</span><span class="stat-value">${formatYen(summary.maxProfit)}</span></div>
+    <div class="stat"><span class="stat-label">1日当たり最大損失</span><span class="stat-value">${formatYen(summary.maxLoss)}</span></div>
     <div class="stat"><span class="stat-label">勝敗</span><span class="stat-value">${outcomeCounts.winDays}勝${outcomeCounts.lossDays}敗</span></div>
     <div class="stat"><span class="stat-label">引き分け日数（±1万円）</span><span class="stat-value">${outcomeCounts.drawDays}日</span></div>
-    <div class="stat"><span class="stat-label">参考値</span><span class="stat-value small">${referenceLabel}</span></div>
+    <div class="stat"><span class="stat-label">${referenceHeading}</span><span class="stat-value small">${referenceLabel}</span></div>
   `;
 
   const cumulativeWithStart = [0, ...cumulative];
